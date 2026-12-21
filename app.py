@@ -1,12 +1,33 @@
 import pickle
 import streamlit as st
 import requests
+from huggingface_hub import hf_hub_download
 
 
 import requests
 import time
 
 def fetch_poster(movie_id):
+    url = f"https://api.themoviedb.org/3/movie/{movie_id}?api_key={'a8c649fee896a575700a2f2d3e390066'}&language=en-US"
+
+    try:
+        response = requests.get(url, timeout=15)
+        response.raise_for_status()
+
+        data = response.json()
+        poster_path = data.get('poster_path')
+
+        if poster_path:
+            return f"https://image.tmdb.org/t/p/w500{poster_path}"
+
+        return "https://placehold.co/500x750?text=Poster+Not+Available"
+
+    except requests.RequestException as e:
+        print(f"Poster fetch failed for {movie_id}: {e}")
+        return "https://placehold.co/500x750?text=Poster+Not+Available"
+
+
+
 
     api_key = "a8c649fee896a575700a2f2d3e390066"
 
@@ -56,9 +77,16 @@ def recommend(movie):
 
 
 st.header('Movie Recommender System')
-movies = pickle.load(open('model/movie_list.pkl','rb'))
-similarity = pickle.load(open('model/similarity.pkl','rb'))
+# Load movie dataset from local folder
+movies = pickle.load(open('model/movie_list.pkl', 'rb'))
 
+# Download similarity model from Hugging Face
+similarity_path = hf_hub_download(
+    repo_id="dhruv9654/Movie-Recommendation-System",
+    filename="similarity.pkl"
+)
+
+similarity = pickle.load(open(similarity_path, 'rb'))
 movie_list = movies['title'].values
 selected_movie = st.selectbox(
     "Type or select a movie from the dropdown",
